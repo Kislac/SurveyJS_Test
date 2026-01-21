@@ -2,31 +2,44 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Start Docker Compose",
+      "label": "Docker: Start (frontend + backend)",
       "type": "shell",
       "command": "docker compose up --build",
-      "options": {
-        "cwd": "${workspaceFolder}"
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
       },
-      "isBackground": true
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
     },
     {
-      "label": "Start Backend",
+      "label": "Docker: Stop",
       "type": "shell",
-      "command": "uvicorn main:app --reload --host 0.0.0.0 --port 8000",
-      "options": {
-        "cwd": "${workspaceFolder}/backend"
-      },
-      "isBackground": true
+      "command": "docker compose down",
+      "problemMatcher": []
     },
     {
-      "label": "Start Frontend",
+      "label": "Backend: Run locally (uvicorn)",
       "type": "shell",
-      "command": "npm run dev",
-      "options": {
-        "cwd": "${workspaceFolder}/frontend"
-      },
-      "isBackground": true
+      "command": "cd backend; if (-not (Test-Path .venv)) { python -m venv .venv }; .venv\\Scripts\\Activate.ps1; pip install -r requirements.txt; python -m uvicorn app.main:app --reload --port 8000",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Frontend: Run locally (vite)",
+      "type": "shell",
+      "command": "cd frontend; npm install; npm run dev",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
     }
   ]
 }
