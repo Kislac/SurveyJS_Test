@@ -10,9 +10,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 
-def utc_version_stamp() -> str:
-    # Example: 20260121-220501Z
-    return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
+def get_next_version(form_dir: Path) -> str:
+    """Generate next version number (V1, V2, V3, etc.)"""
+    versions = []
+    for f in form_dir.glob("*.json"):
+        stem = f.stem
+        if stem.startswith("V") and stem[1:].isdigit():
+            versions.append(int(stem[1:]))
+    
+    next_num = max(versions, default=0) + 1
+    return f"V{next_num}"
 
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "./data")).resolve()
@@ -60,17 +67,25 @@ class SubmitResponse(BaseModel):
     path: str
 
 
+class SubmissionListItem(BaseModel):
+    submissionId: str
+    formKey: str
+    version: str
+    submittedAtUtc: str
+
+
 def _safe_key(key: str) -> str:
     # minimal hardening for filesystem use
     return "".join(c for c in key if c.isalnum() or c in ("-", "_", "."))[:200].strip("._-")
 
 
-def _form_key_dir(form_key: str) -> Path:
+def _form_key_dir(form_key: str, create: bool = True) -> Path:
     safe = _safe_key(form_key)
     if not safe:
         raise HTTPException(status_code=400, detail="Invalid formKey")
     p = FORMS_DIR / safe
-    p.mkdir(parents=True, exist_ok=True)
+    if create:
+        p.mkdir(parents=True, exist_ok=True)
     return p
 
 
@@ -86,7 +101,9 @@ def list_forms():
 
 @app.get("/forms/{form_key}/versions", response_model=List[FormVersionInfo])
 def list_versions(form_key: str):
-    d = _form_key_dir(form_key)
+    d = _form_key_dir(form_key, create=False)
+    if not d.exists():
+        return []
     versions = []
     for f in d.glob("*.json"):
         versions.append(FormVersionInfo(version=f.stem))
@@ -96,7 +113,7 @@ def list_versions(form_key: str):
 
 @app.get("/forms/{form_key}/versions/{version}")
 def get_form_version(form_key: str, version: str):
-    d = _form_key_dir(form_key)
+    d = _form_key_dir(form_key, create=False)
     fp = d / f"{version}.json"
     if not fp.exists():
         raise HTTPException(status_code=404, detail="Form version not found")
@@ -106,14 +123,24 @@ def get_form_version(form_key: str, version: str):
 @app.post("/forms/save", response_model=SaveFormResponse)
 def save_form(req: SaveFormRequest):
     form_dir = _form_key_dir(req.formKey)
-    version = req.version or utc_version_stamp()
+    version = req.version or get_next_version(form_dir)
     fp = form_dir / f"{version}.json"
 
     # Do not overwrite existing version
     if fp.exists():
         raise HTTPException(status_code=409, detail="Version already exists")
 
-    fp.write_text(json.dumps(req.schema, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Add metadata to schema
+    schema_with_metadata = {
+        **req.schema,
+        "_metadata": {
+            "version": version,
+            "createdAt": datetime.now(timezone.utc).isoformat(),
+            "formKey": req.formKey
+        }
+    }
+
+    fp.write_text(json.dumps(schema_with_metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     return SaveFormResponse(formKey=req.formKey, version=version, path=str(fp))
 
 
@@ -136,3 +163,29 @@ def submit(req: SubmitRequest):
     sp = SUBMISSIONS_DIR / f"{submission_id}.json"
     sp.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     return SubmitResponse(submissionId=submission_id, path=str(sp))
+
+
+@app.get("/submissions", response_model=List[SubmissionListItem])
+def list_submissions():
+    submissions = []
+    for f in SUBMISSIONS_DIR.glob("*.json"):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            submissions.append(SubmissionListItem(
+                submissionId=data.get("submissionId", f.stem),
+                formKey=data.get("formKey", "unknown"),
+                version=data.get("version", "unknown"),
+                submittedAtUtc=data.get("submittedAtUtc", "")
+            ))
+        except Exception:
+            continue
+    submissions.sort(key=lambda x: x.submittedAtUtc, reverse=True)
+    return submissions
+
+
+@app.get("/submissions/{submission_id}")
+def get_submission(submission_id: str):
+    fp = SUBMISSIONS_DIR / f"{submission_id}.json"
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Submission not found")
+    return json.loads(fp.read_text(encoding="utf-8"))

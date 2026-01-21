@@ -46,7 +46,9 @@ export default function FillPage() {
 
   const model = useMemo(() => {
     if (!schema) return null;
-    return new Model(schema);
+    // Remove metadata before rendering to avoid conflicts
+    const { _metadata, ...cleanSchema } = schema;
+    return new Model(cleanSchema);
   }, [schema]);
 
   useEffect(() => {
@@ -84,6 +86,12 @@ export default function FillPage() {
             ))}
           </select>
         </label>
+
+        {schema?._metadata && (
+          <span style={{ fontSize: "0.9em", color: "#666" }}>
+            Created: {new Date(schema._metadata.createdAt).toLocaleString()}
+          </span>
+        )}
 
         <span>{status}</span>
       </div>

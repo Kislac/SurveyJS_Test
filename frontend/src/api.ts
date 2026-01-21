@@ -39,3 +39,22 @@ export async function submitAnswers(formKey: string, version: string, answers: a
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
+export interface SubmissionListItem {
+  submissionId: string;
+  formKey: string;
+  version: string;
+  submittedAtUtc: string;
+}
+
+export async function listSubmissions(): Promise<SubmissionListItem[]> {
+  const res = await fetch(`${API_BASE}/submissions`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function getSubmission(submissionId: string): Promise<any> {
+  const res = await fetch(`${API_BASE}/submissions/${encodeURIComponent(submissionId)}`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}

@@ -2,6 +2,7 @@ import React from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import BuilderPage from "./pages/BuilderPage";
 import FillPage from "./pages/FillPage";
+import ViewerPage from "./pages/ViewerPage";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <nav style={{ display: "flex", gap: 10 }}>
           <Link to="/builder">Builder</Link>
           <Link to="/fill">Fill</Link>
+          <Link to="/viewer">Viewer</Link>
         </nav>
       </header>
 
@@ -18,6 +20,7 @@ export default function App() {
         <Route path="/" element={<BuilderPage />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/fill" element={<FillPage />} />
+        <Route path="/viewer" element={<ViewerPage />} />
       </Routes>
     </div>
   );
