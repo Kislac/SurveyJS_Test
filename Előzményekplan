@@ -1,0 +1,524 @@
+Olyan ingyenes self hosted form készítőt keresek amivel lehet verzózni, lehetőleg dokker konténerben. És kompatibilos az auzhentikkel. Van sso beléptetés.
+
+Az elképzelésem hogy a saját web appomonon szeretnék egy különböző verziózott folyamatokat kitölteni.
+Pl egy munka felmérési checklist.
+
+Ezt a formot egy külön form készítőbe akarom elkészíteni, majd a saját web appon megjeleníteni és kitölteni. De úgy hogy ha mondjuk félbehagytam akkor később lehessen folytatni. Ha pedig frissítek a formon akkor a webappon automatikusan már az új verziót dobja fel kitöltésre.
+
+Probáltam a budibaset, ami jónak tűnt, de a verziózás ott nem volt megoldott
+
+
+Íme néhány ingyenes, self-hosted űrlapkészítő megoldás, amelyek Docker konténerben futtathatók (vagy futtathatók), és amelyek közelebb állnak az általad leírt igényekhez (verziózás, SSO kompatibilitás, folytatható kitöltés stb.).
+
+Ajánlott Self-Hosted Form Builder Opciók
+1. Form.io (Open-Source Core)
+
+Mit tud: Drag-and-drop űrlapkészítő + API platform, amely JSON alapú formákat generál és szolgál ki.
+
+Docker: Önállóan telepíthető és futtatható Docker konténerben.
+
+Hitelesítés / SSO: Támogat OAuth, SAML, LDAP, JWT stb. integrációt, így saját auth providerrel vagy SSO-val kombinálható.
+
+Verziózás / Schema kezelés: Mivel a formák JSON alapúak, a form definíciókat verziókövetheted Git-ben vagy más VCS-ben (pl. GitLab/GitHub), és így könnyen kezelheted a formok evolúcióját. Ez azonban nem “built-in” vizuális verziókezelés, hanem inkább fejlesztőorientált verziózás.
+
+Draft / folytathatóság: Form.io API-val saját logikát építhetsz a részbeni kitöltések mentésére és folytatására (pl. draft saving), mivel a backend teljes kontroll alatt van.
+
+Beágyazhatóság: Az űrlap JSON-ját frontendre renderelő könyvtárakkal (React/Vue/Vanilla) bármilyen web appba beágyazható.
+
+Előny: erős auth integráció, fejlett form logika, API alapú.
+Hátrány: nincs beépített felhasználóbarát verziókezelő UI (erre saját megoldás kell).
+
+Használati eset: ha fejlesztői kontrollal rendelkezel, és SSO + backend API integráció fontos.
+
+2. Formbricks (Open Source)
+
+Mit tud: Nyílt forráskódú űrlapkészítő és survey megoldás, amely önállóan hostolható.
+
+Docker: Készen áll Docker konténeres telepítésre, és van docker-compose setup is.
+
+Verziózás: A form építő támogatja a formák szerkesztését és mentését, de jelenleg nincs beépített verziókezelő UI (az AGPL licenc miatt a kód átalakítható). Ha verziókezelést akarsz, azt a form definíciók JSON-jának külső VCS-ben történő követésével oldhatod meg.
+
+Hitelesítés / SSO: Az alap közösségi kiadásból a SSO (mint OAuth) eltávolításra került bizonyos verziókban, így ha ez kritikus, érdemes ellenőrizni a legfrissebb dokumentációt vagy Enterprise/plug-in opciókat.
+
+Részleges kitöltés: Alapvetően támogatja a részleges válaszok mentését (pl. „Partial submissions”), ami a kitöltés félbehagyás utáni folytatását segíti.
+
+Előny: könnyű telepítés, jó frontend beágyazhatóság.
+Hátrány: SSO támogatás közösségi kiadásban lehet korlátozott; verziókezelést nem natívan biztosít.
+
+Használati eset: egyszerű, gyorsan telepíthető form builder beágyazásokhoz.
+
+3. Más Open-Source Form Builderek (alternatívák)
+
+Ezek nem feltétlenül fedik le mind az igényeket (pl. SSO vagy verziózás), de jó ötlet lehet őket átnézni is:
+
+🔥 Budibase – low-code platform, formokkal, auth + adatbázis integrációval.
+
+OhMyForm – egyszerű self-hosted Form builder Dockerrel (plugins és webhookok).
+
+LimeSurvey – survey-orientált, de erőteljes kérdőív funkciókkal.
+
+Ezeknél jellemzően szükséges lehet saját auth integráció és saját verzió- vagy draft kezelés.
+
+Verziózás & Draft Kitöltés – Megoldási javaslatok
+
+Mivel a legtöbb nyílt forráskódú form builder nem tartalmaz beépített UI verziókezelést, azt így oldhatod meg:
+
+Form definíciók tárolása Git-ben
+
+A formok JSON konfigurációit tárold egy Git repóban.
+
+Minden form frissítés esetén commit + verzió címke (pl. semantic version).
+
+A web appod betöltheti a megfelelő verziót a Git API-n keresztül.
+
+Draft mentés a backendben
+
+Saját szerveren vagy Form.io/hasonló backendben tárold a részleges válaszokat (pl. session ID + partial data).
+
+A frontend lekérdezheti és folytathatja a be nem fejezett kitöltést.
+
+SSO integráció
+
+Használj Identity Provider-t mint Keycloak vagy Auth0, és integráld Docker-es form builderrel (OIDC vagy SAML alapú login).
+
+Form.io például natívan támogat OAuth/SAML és JWT alapú auth-t.
+
+Összegzés – Ajánlott Konfiguráció
+Megoldás	Docker	Verziózás	SSO / Auth	Draft support
+Form.io	igen	Git alapú	igen (OAuth/SAML/JWT)	igen (API-val)
+Formbricks	igen	Git alapú	részben / Enterprise	igen (partial submissions)
+Budibase / OhMyForm / LimeSurvey	igen	Git vagy custom	plugin / custom	custom
+Javasolt Telepítési Lépések (magas szint)
+
+Válaszd ki a form builder backendet (Form.io vagy Formbricks).
+
+Állítsd be Docker környezetben (docker-compose vagy k8s).
+
+Integrálj egy SSO megoldást (Keycloak / OIDC).
+
+Alakíts ki draft mentést backendben (API + adatbázis).
+
+Verziókezeléshez tartsd a form definíciókat Git repóban, CI/CD-vel deploy-old a változásokat.
+
+Ha szeretnéd, készíthetek egy konkrét Docker-Compose sablont és SSO integrációs architektúrát is (pl. Form.io + Keycloak + Nginx Reverse Proxy), ami illeszkedik a saját web appodra.
+
+Nem giten akarom verziózni hanem adatbázisban. A lényeg hogy valahogy meg tudjam nyitni egy form adott verzióját a front enden. Ileetve egy formból több verziót is lehessen használni. Ez megoldható?
+Thought for 36s
+
+Igen, teljesen megoldható úgy, hogy a formok verziói az adatbázisban élnek, és a frontend konkrét verziót tud megnyitni, illetve egy formból párhuzamosan több verzió is használható.
+
+A lényeg nem az, hogy a form builder “tud-e verziózni”, hanem hogy a te rendszeredben legyen egy Form Definition + Versioning + Submission (draft) modell, és a frontend mindig verzió-azonosítóval dolgozzon.
+
+1) A működő minta-architektúra (DB-alapú verziózás)
+Adatmodell (minimálisan)
+
+forms
+
+id
+
+key (pl. "site-survey-checklist")
+
+name
+
+form_versions
+
+id
+
+form_id
+
+version (pl. 1, 2, vagy 2026.01.21)
+
+schema_json (a form definíciója: JSON)
+
+status (draft / published / archived)
+
+is_default (bool) – “mit adjon a rendszer alapból”
+
+created_at, created_by
+
+opcionális: change_note
+
+submissions
+
+id
+
+form_version_id (kritikus!)
+
+user_id
+
+status (in_progress / submitted)
+
+data_json
+
+updated_at
+
+Alap API viselkedés
+
+GET /forms/{key} → visszaadja a default (published) verzió sémáját.
+
+GET /forms/{key}/versions/{version} → visszaad egy konkrét verziót.
+
+POST /submissions → létrehoz egy draftot (in_progress) a kiválasztott form_version_id-hoz kötve.
+
+PATCH /submissions/{id} → mentés folyamatosan (autosave).
+
+POST /submissions/{id}/submit → lezárás.
+
+“Automatikusan új verziót dob fel”
+
+Ez egyszerűen annyi, hogy amikor publikálsz egy új verziót:
+
+az új form_versions rekord published + is_default=true
+
+a régi default is_default=false
+
+Ettől kezdve:
+
+új kitöltés mindig a legfrissebb defaultot kapja,
+
+félbehagyott kitöltés viszont nem törik el, mert a submission konkrét form_version_id-hoz van kötve.
+
+2) Párhuzamos több verzió használata (ugyanabból a formból)
+
+Két tipikus igény:
+
+“Az új kitöltések mindig a legfrissebbek, de a régiek maradjanak a régi sémán.”
+
+Ez a fenti modellben alapértelmezett: a submission a régi verzióhoz kötött.
+
+“A user választhassa, hogy v1 vagy v2 alapján akar új kitöltést indítani.”
+
+GET /forms/{key}/versions listázza a publikált verziókat, a frontend kiválasztja, majd POST /submissions a választott form_version_id-val.
+
+3) Mi történik, ha egy félbehagyott draftot mégis “át kell vinni” új verzióra?
+
+Ezt érdemes üzletileg tisztázni, mert nem mindig automatikus:
+
+Konservatív (javasolt): a draft mindig azon a verzión fut, amin indult.
+
+Migrációs opció (haladó): csinálsz egy “migrate draft” funkciót, ami:
+
+új submission-t hoz létre az új verzión,
+
+a közös mezőket átmappeli név/id alapján,
+
+és jelzi, ha vannak elvesző mezők.
+
+4) Melyik form engine / builder passzol ehhez “ingyen + self-host + docker + Authentik” módon?
+A) Form.io – de fontos korlát
+
+A Form.io-nak van “Form Revisions / Form Versioning” funkciója, de ez a dokumentáció szerint a Security Module része (licencköteles), tehát nem tekinthető “ingyen open-source” megoldásnak a beépített verziózás UI-jával.
+Viszont: a te igényedhez a lényeg az, hogy te tárold DB-ben a sémát verziózva, és a renderer azt jelenítse meg.
+
+B) “Builder mint komponens + te verziózol DB-ben”
+
+A legstabilabb megközelítés sok csapatnál:
+
+a form builder csak JSON sémát állít elő,
+
+a sémát a te backend-ed verziózva eltárolja,
+
+a frontend a sémát a te API-dból kéri le és rendereli.
+
+Ebben a modellben az Authentik kompatibilitás egyszerű:
+
+SSO a saját webappodban (OIDC Authentik), és a formok mentése/lekérése a te API-don át megy,
+
+a builder admin felületet pedig vagy beépíted a saját adminodba, vagy Authentik mögé teszed.
+
+Authentik oldalról általános elv: ami OIDC/SAML/OAuth képes, integrálható.
+
+5) Gyors döntési javaslat a te use-case-re (checklist + draft + verziók)
+
+Ha a fő cél: DB-verziók + konkrét verzió megnyitása + draft folytatás + SSO, akkor a legkevesebb zsákutca:
+
+Saját backend “form registry” (forms + versions + submissions táblákkal)
+
+Frontend renderer (a kiválasztott engine-hez)
+
+Builder csak “schema editor”, nem a verziózás forrása
+
+Ezzel:
+
+garantált a DB-alapú verziózás,
+
+verzió-azonosítóval determinisztikusan nyitható bármelyik form,
+
+a draftok nem sérülnek verzióváltáskor,
+
+az Authentik SSO teljesen a te kontrollodban van.
+
+Ha szeretnéd, a következő lépésként le tudom írni egy konkrét, DomIQon-os mintára szabott (Postgres + REST) sémát és endpoint készletet, plusz a “default/latest vs explicit version” döntési logikát úgy, hogy később könnyen bővíthető legyen “migrációval” és jogosultságokkal.
+
+A legstabilabb megközelítés sok csapatnál:
+a form builder csak JSON sémát állít elő,
+a sémát a te backend-ed verziózva eltárolja,
+a frontend a sémát a te API-dból kéri le és rendereli.
+
+Ez megoldaható a buidbase-el?
+Thought for 11s
+
+Röviden: a “builder csak JSON sémát gyárt, te verziózod DB-ben, a saját appod dinamikusan renderel belőle” mintát Budibase-szel csak korlátozottan tudod megcsinálni.
+
+Amit Budibase jól tud ebben
+
+JSON sémák és verziók tárolása adatbázisban
+
+A Budibase belső adatbázisában (BudibaseDB) van JSON mezőtípus, és a JSON oszlophoz séma szerkesztő is van.
+
+Tehát simán tudsz ilyen táblákat csinálni: forms, form_versions (schema_json), submissions (draft data).
+
+Budibase app beágyazása külső oldalra
+
+A Budibase alkalmazás iframe-ként beágyazható külső weboldalba.
+
+Ami viszont tipikusan elakad (és pont a te mintád lényege)
+1) Dinamikus form renderelés külső JSON sémából (runtime)
+
+A te mintádnál a frontend a saját API-dból lekér egy schema_json-t és abból dinamikusan felépíti a formot.
+
+Budibase-ben a “Form” komponensek alapvetően a Budibase-ben megépített UI-hoz kötöttek (táblához/view-hoz/custom schema-hoz), nem arra készültek, hogy tetszőleges JSON schema alapján futásidőben felépítsenek egy formot. A Budibase közösségben ez konkrétan feature request szinten szerepel (“dynamic form based on JSON schema”).
+
+Gyakorlatban: Budibase-ben meg tudod építeni a formot, de nem ideális “headless form builderként”, ahol te tárolod a sémát és a saját appod rendereli.
+
+2) “SSO state megosztása” beágyazott Budibase app és a saját app között
+
+Ha iframe-ben ágyazod be a Budibase appot, sok esetben az a gond, hogy a Budibase külön auth sessiont akar, és a “ne kelljen kétszer belépni / vegye át a mi auth-unkat” jellegű igény nehézkes. Erre van ismert igény/issue is.
+
+Következtetés: Budibase-szel megoldható-e a te “headless + DB verziózás + saját frontend render” megközelítés?
+
+A DB-ben verziózott JSON sématárolás: igen.
+
+A saját frontendben dinamikus render Budibase-ből “formként”: alapból nem. (jelenleg inkább feature request / nem natív)
+
+Beágyazás: igen, de auth megosztás kényes.
+
+Reális Budibase-alternatívák a te célodra (headless, DB verzió, saját UI)
+
+Ha tényleg az a cél, hogy a saját webappod rendereljen DB-ben tárolt verziózott sémából, akkor általában ez működik a legjobban:
+
+JSON Forms (React/Vue/Angular): JSON Schema → form UI (headless jellegű)
+
+Formily (React): schema-driven forms
+
+SurveyJS (self-host opciókkal): erős kérdőív/checklist fókusz, mentés/folytatás megoldható
+
+Itt az Authentik/OIDC integráció is “természetes”, mert a form kitöltés a te appodon belül történik, nem iframe-es külső appban.
+
+Ha megírod, hogy a te frontend stack-ed React / Vue / Angular / Svelte (vagy mi fut a Twenty környezetedben), akkor adok egy konkrét javasolt stack-et (renderer könyvtár + DB sémák + API endpointok), ami pontosan tudja:
+
+GET /forms/{key} → default verzió
+
+GET /forms/{key}/versions/{v} → konkrét verzió
+
+draft autosave és folytatás submission ID alapján
+
+új verzió publikálás, régi kitöltések megőrzése.
+
+mit jelent hogy headless?
+JSON Forms-nál van UI builder vagy kóddal kell építeni?
+
+Jelen pillanatban így néz ki  stackem:
+coolify-sentinel
+frontend-ikkskk48o04cgc4gg8g44o0k-165424328658
+backend-ikkskk48o04cgc4gg8g44o0k-165424287056
+headscale-ui-pos4owk0ogg0w8kkkcwksog8-141054905845
+headscale-pos4owk0ogg0w8kkkcwksog8-141054883746
+outline-n4owck80cgsc048cg8ow4w8g-133910993581
+redis-u0csc8w4skswskoww8g0ck08-131310299183
+postgres-u0csc8w4skswskoww8g0ck08-131310171890
+minio-kcgckwow4w88k8cssgcoo0o8-115411860936
+authentik-worker-qk4cooscokccwc8gg8g4wso4-105252997315
+authentik-qk4cooscokccwc8gg8g4wso4-105252964797
+corteza-nko04c48ckw884c0g0sgcw4w-103503797648
+coolify-proxy
+db-backup-sc0k4g4gcc4kok000kwkscck-073757758941
+static-website-x8ckggko0s0ws0gsc4scs44w-172038643773
+coolify
+coolify-db
+coolify-redis
+coolify-realtime
+Thought for 6s
+Mit jelent az, hogy “headless” ebben a kontextusban?
+
+Headless = „UI nélkül” a form menedzsment oldalán, vagy legalábbis nem a rendszer UI-ja a fő termék.
+Formoknál ez tipikusan azt jelenti:
+
+a “form rendszer” adatot szolgáltat (schema/JSON), és/vagy API-t ad (CRUD),
+
+a megjelenítést (renderelést) a te frontend-ed végzi,
+
+a form builder lehet külön komponens/eszköz, de a “végfelhasználói kitöltő UI” a te appodban van.
+
+Másképp: nem egy komplett „űrlapportál” (saját login + saját kitöltő felület), hanem motor + definíció, amit te használsz.
+
+JSON Forms-nál van UI builder, vagy kóddal kell építeni?
+JSON Forms alapvetően két JSON-t használ
+
+JSON Schema: milyen adatmezők vannak, validáció, típusok
+
+UI Schema: hogyan nézzen ki az elrendezés (layout, csoportok, mezők sorrendje, szabályok)
+
+A JSON Forms képes UI schema-t automatikusan generálni, ha te nem adsz meg külön UI sémát.
+Ez a gyakorlatban azt jelenti, hogy minimális induláshoz elég a JSON Schema is, és már kapsz egy működő formot.
+
+“Drag-and-drop” vizuális builder?
+
+Van/volt JSON Forms Editor (vizuális szerkesztő), de a hivatalos közösségi oldaluk szerint ez proof of concept, nem karbantartott, és régebbi JSON Forms verzióra épül.
+
+Léteznek külső/alternatív vizuális JSON Schema editorok is, de azok általában schema-t szerkesztenek, nem feltétlen egy komplett „form builder” UX-et adnak.
+
+Következtetés:
+
+JSON Forms renderer-motornak nagyon stabil, headless megközelítéshez kiváló.
+
+“Nem-kódolós, termék-szintű, karbantartott drag-and-drop builder” élményhez viszont általában külön builder eszközt szoktak társítani, vagy saját admin UI-t építenek.
+
+A te stackeddel ez hogyan illeszkedik?
+
+A listád alapján már van:
+
+frontend + backend
+
+Postgres, Redis
+
+Authentik (SSO)
+
+Coolify reverse proxy
+
+Ez ideális a “DB-ben verziózott schema + saját frontend render” mintához:
+
+Javasolt működés
+
+A backend tárolja: forms, form_versions(schema_json, ui_schema_json), submissions(draft)
+
+A frontend:
+
+lekéri a schema-t a backendedtől
+
+JSON Forms-szal rendereli
+
+autosave-eli a draftot (submission id alapján)
+
+Authentik:
+
+OIDC a frontend/backended felé
+
+a form kitöltés teljesen a te appodban marad (nem iframe-es idegen app)
+
+Ez a legkevesebb “SSO és session” konfliktust okozza.
+
+Praktikus válasz a kérdésedre (Budibase vs JSON Forms)
+
+Budibase jó “komplett app buildernek”, de nem igazán “headless schema szolgáltatónak”.
+
+JSON Forms pont arra jó, hogy a te appod dinamikusan formokat jelenítsen meg DB-ben tárolt verziózott sémákból – csak a builder UX-et kell eldönteni (kód/JSON editor/valamilyen vizuális editor).
+
+Gyors döntési opciók (a te igényedre)
+
+Minimál, stabil: JSON Schema-t kézzel szerkeszted (admin felület + JSON editor), JSON Forms renderel.
+
+Fél-vizuális: JSON Schema editor (vizuális) + esetleg UI schema-t generáltan hagyod.
+
+Full builder élmény: külön “form builder” termék, ami JSON schema-t exportál, te pedig csak importálod és DB-ben verziózod.
+
+Ha megírod, a frontend nálad milyen (React/Vue/Next/Nuxt/etc.), adok egy konkrét “legkisebb működő” mintát:
+
+táblák (Postgres)
+
+endpointok (default verzió, konkrét verzió, verziólista)
+
+autosave draft folyamat
+
+JSON Forms integráció a frontenden.
+
+De hogyan építek akkor így formokat? Konkrétan JSON-t kell írnom?
+
+A problémám az hogy majd egy aszisztens fogja írni a formokat, aki valószínűleg nem fog tudni kódolni
+Thought for 7s
+
+Nem szükséges, hogy az asszisztensed “kézzel JSON-t írjon”, de a JSON valahol mindig meg fog jelenni, mert ezek a modern “schema-driven” rendszerek így tárolják és adják át a form definíciót.
+
+A kérdés inkább ez: hogyan kapod meg a JSON-t úgy, hogy nem fejlesztő készíti? Erre két jól bevált út van.
+
+1) “Headless” megoldás nem-kódoló szerkesztővel: vizuális builder, ami JSON-t generál
+A) SurveyJS Creator (drag-and-drop builder) + SurveyJS Form Library (renderer)
+
+A SurveyJS Creator egy beágyazható (tehát a saját admin felületeden futtatható) vizuális form builder, amely valós időben JSON definíciót generál.
+
+A SurveyJS szerkesztőből kimentett JSON-t DB-ben verziózod, és a frontendben a SurveyJS Form Library rendereli.
+
+Ez nagyon pontosan illik ahhoz, amit kérsz:
+
+nem-kódoló asszisztens: drag-and-drop
+
+te: DB-ben verziózod a JSON-t
+
+frontend: konkrét verzió JSON-ját rendereli
+
+draft/folytatás: a submission nálad (DB) – vagy a SurveyJS saját eseményei alapján mented
+
+Megjegyzés: a SurveyJS “open-source” jelleg és a konkrét licencek/komponensek (Creator vs Form Library) részleteit érdemes a projektedhez igazítva átnézni, mert a “szabadon használható” és a “kereskedelmi” határ a csomagok között néha eltér.
+
+B) Form.io builder + Form.io renderer (formio.js)
+
+A Form.io modellje pontosan ez: a drag-and-drop Builder JSON sémát állít elő, amit a Form Renderer beágyazva megjelenít.
+
+Te a JSON-t eltárolod DB-ben verziózva, és a frontenden a rendererrel kirajzolod.
+
+Itt is: a nem-kódoló asszisztens a builder UI-t használja; te verziózol DB-ben; a saját appod renderel.
+
+2) JSON Forms (vagy RJSF) esetén: alapból “renderer”, nem komplett “builder”
+
+A JSON Forms / React JSONSchema Form (RJSF) elsősorban renderelő komponensek: JSON Schema → UI.
+Van “Playground”, ahol lehet szerkeszteni a sémát, de ez nem olyan, mint egy üzleti felhasználónak szánt drag-and-drop builder.
+
+A JSON Forms-hoz létezett editor koncepció, de ez tipikusan nem “kész termék” élmény. Emiatt, ha nem-kódoló fog formot építeni, akkor JSON Forms mellé kell egy külön vizuális builder (ami JSON schema-t exportál).
+
+3) Válasz a konkrét kérdésedre: “Konkrétan JSON-t kell írnom?”
+
+Nem feltétlenül.
+
+De kell egy eszköz, ami a háttérben előállítja a JSON definíciót.
+
+Ha nem-kódoló asszisztens írja a formokat, akkor a legjobb út:
+
+beágyazol a saját admin felületedbe egy vizuális buildert (SurveyJS Creator vagy Form.io builder),
+
+“Mentés” gombra a builderből kapott JSON megy a backendedbe,
+
+a backend eltárolja form_versions táblába (DB verziózás),
+
+a frontend kitöltéskor a JSON-t lekéri és rendereli.
+
+4) A te stackeddel mi a legéletszerűbb?
+
+A listád alapján (frontend+backend, Postgres, Authentik) te pont ideális vagy arra, hogy:
+
+Authentik OIDC a front/back felé (SSO)
+
+Postgres a forms / form_versions / submissions tábláknak
+
+Builder UI csak egy route az admin felületen (Authentik mögött)
+
+Kitöltés UI a saját appod, nem egy külső portál
+
+5) Konkrét javaslat (kicsi kockázat, gyorsan kipróbálható)
+
+Ha most az a cél, hogy “asszisztens tudjon formot összerakni”, akkor én ezt javaslom első körben:
+
+SurveyJS Creator beágyazva az admin felületbe (drag-and-drop) + SurveyJS Form Library a kitöltő oldalon.
+
+Második opció: Form.io builder + renderer.
+
+Mindkettőnél a verziózás teljesen DB-alapú nálad, és a “konkrét verzió megnyitása” tisztán form_version_id kérdése.
+
+Ha megírod, a “frontend-ikks…” nálad milyen technológia (Next.js? Nuxt? sima React? Vue?), akkor adok egy konkrét integrációs tervet:
+
+melyik builder komponenst érdemes beágyazni,
+
+milyen táblák és endpointok kellenek,
+
+hogyan néz ki a draft autosave,
+
+és hogyan oldod meg, hogy “új kitöltés mindig latest default”, “folytatás mindig ahhoz a verzióhoz kötött, amin indult”.
