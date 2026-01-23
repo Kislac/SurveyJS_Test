@@ -24,7 +24,7 @@
     {
       "label": "Backend: Run locally (uvicorn)",
       "type": "shell",
-      "command": "cd backend; if (-not (Test-Path .venv)) { python -m venv .venv }; .venv\\Scripts\\Activate.ps1; pip install -r requirements.txt; python -m uvicorn app.main:app --reload --port 8000",
+      "command": "cd backend; if (-not (Test-Path .venv)) { py -3.12 -m venv .venv }; .venv\\Scripts\\python.exe -m pip install --upgrade pip; .venv\\Scripts\\python.exe -m pip install -r requirements.txt; .venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
